@@ -1,0 +1,6 @@
+{
+  "name": "SUREGUARD — VaultGuard Digital Forensics",
+  "description": "SUREGUARD VaultGuard Cyber Defense & Digital Forensics dashboard for log ingestion, intrusion detection, attack timeline reconstruction, and vault room threat mapping.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
