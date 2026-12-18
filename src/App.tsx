@@ -4,6 +4,8 @@ import { DashboardView } from './components/DashboardView';
 import { LandingView } from './components/LandingView';
 import { Navbar } from './components/Navbar';
 import { VaultDoorTransition } from './components/VaultDoorTransition';
+import { analyzeLogs, parseRawLogs } from './server/forensicsEngine';
+import { generateSampleLogs } from './server/sampleGenerator';
 import type { ForensicsAnalysisResult } from './types/forensics';
 
 export default function App() {
@@ -31,13 +33,27 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ useSample: true }),
       });
-      const data = (await response.json()) as ForensicsAnalysisResult & { error?: string };
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to analyze sample log dataset.');
+      const contentType = response.headers.get('content-type') || '';
+      if (response.ok && contentType.includes('application/json')) {
+        const data = (await response.json()) as ForensicsAnalysisResult & { error?: string };
+        setAnalysis(data);
+        return;
       }
-      setAnalysis(data);
+      if (response.status >= 400 && response.status < 500 && contentType.includes('application/json')) {
+        const errData = (await response.json()) as { error?: string };
+        throw new Error(errData.error || 'Failed to analyze sample log dataset.');
+      }
+      throw new Error('STATIC_FALLBACK');
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Unable to reach forensics engine.');
+      if (err instanceof Error && err.message !== 'STATIC_FALLBACK' && !err.message.includes('fetch') && !err.message.includes('JSON')) {
+        setErrorMessage(err.message);
+        return;
+      }
+      // Static hosting fallback (e.g. GitHub Pages)
+      const sampleRows = generateSampleLogs();
+      const { records } = parseRawLogs(JSON.stringify(sampleRows), 'json');
+      const result = analyzeLogs(records, 'vaultguard_sample_500_logs.json', 'sample');
+      setAnalysis(result);
     } finally {
       setIsAnalyzing(false);
     }
@@ -53,13 +69,29 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ content, fileName, format }),
         });
-        const data = (await response.json()) as ForensicsAnalysisResult & { error?: string };
-        if (!response.ok) {
-          throw new Error(data.error || 'Failed to parse uploaded log file.');
+        const contentType = response.headers.get('content-type') || '';
+        if (response.ok && contentType.includes('application/json')) {
+          const data = (await response.json()) as ForensicsAnalysisResult & { error?: string };
+          setAnalysis(data);
+          return;
         }
-        setAnalysis(data);
+        if (response.status >= 400 && response.status < 500 && contentType.includes('application/json')) {
+          const errData = (await response.json()) as { error?: string };
+          throw new Error(errData.error || 'Failed to parse uploaded log file.');
+        }
+        throw new Error('STATIC_FALLBACK');
       } catch (err) {
-        setErrorMessage(err instanceof Error ? err.message : 'Error analyzing uploaded file.');
+        if (err instanceof Error && err.message !== 'STATIC_FALLBACK' && !err.message.includes('fetch') && !err.message.includes('JSON')) {
+          setErrorMessage(err.message);
+          return;
+        }
+        try {
+          const { records, format: detectedFormat } = parseRawLogs(content, format);
+          const result = analyzeLogs(records, fileName, detectedFormat);
+          setAnalysis(result);
+        } catch (parseErr) {
+          setErrorMessage(parseErr instanceof Error ? parseErr.message : 'Unable to parse uploaded file.');
+        }
       } finally {
         setIsAnalyzing(false);
       }

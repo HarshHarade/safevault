@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Clock, Database, SearchCheck, ShieldAlert } from 'lucide-react';
+import vaultDoorHeroImg from '../assets/images/vault_door_hero_1797569630618.jpg';
+import vaultSurveillanceImg from '../assets/images/vault_surveillance_room_1797569631741.jpg';
 
 interface LandingViewProps {
   onInitiateInvestigation: () => void;
@@ -23,7 +25,7 @@ export function LandingView({
           <div className="absolute inset-0">
             {!heroImgFailed ? (
               <img
-                src="/src/assets/images/vault_door_hero_1797569630618.jpg"
+                src={vaultDoorHeroImg}
                 alt="High-security underground bank vault door with golden rim lighting and laser security beams"
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgFailed(true)}
@@ -198,7 +200,7 @@ export function LandingView({
           <div className="relative min-h-[260px] overflow-hidden border border-[#D6B45C]/25 bg-[#15161C] lg:col-span-5">
             {!briefingImgFailed ? (
               <img
-                src="/src/assets/images/vault_surveillance_room_1797569631741.jpg"
+                src={vaultSurveillanceImg}
                 alt="Subterranean cyber forensics surveillance room with server racks and red laser perimeter"
                 referrerPolicy="no-referrer"
                 onError={() => setBriefingImgFailed(true)}

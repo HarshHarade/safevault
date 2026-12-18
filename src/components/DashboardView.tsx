@@ -25,6 +25,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { ForensicsAnalysisResult, VaultRoomId } from '../types/forensics';
+import { generateSampleLogs, sampleLogsToCsv } from '../server/sampleGenerator';
 import { AttackTimeline } from './AttackTimeline';
 import { ReportExportSection } from './ReportExportSection';
 import { ThreatScoreGauge } from './ThreatScoreGauge';
@@ -157,22 +158,44 @@ export function DashboardView({
 
           {/* Sample Download & Quick Load Controls */}
           <div className="flex flex-wrap items-center gap-3">
-            <a
-              href="/api/sample-logs?format=csv&download=1"
-              download="vaultguard_sample_500_logs.csv"
+            <button
+              type="button"
+              onClick={() => {
+                const csv = sampleLogsToCsv(generateSampleLogs());
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'vaultguard_sample_500_logs.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
               className="inline-flex items-center gap-1.5 border border-[#F2F0E9]/15 bg-[#08090D] px-3 py-2 text-xs text-[#F2F0E9] transition-colors hover:border-[#D6B45C] hover:text-[#D6B45C]"
             >
               <Download className="h-3.5 w-3.5 text-[#D6B45C]" />
               <span>Sample CSV (500 rows)</span>
-            </a>
-            <a
-              href="/api/sample-logs?format=json&download=1"
-              download="vaultguard_sample_500_logs.json"
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const json = JSON.stringify(generateSampleLogs(), null, 2);
+                const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'vaultguard_sample_500_logs.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
               className="inline-flex items-center gap-1.5 border border-[#F2F0E9]/15 bg-[#08090D] px-3 py-2 text-xs text-[#F2F0E9] transition-colors hover:border-[#D6B45C] hover:text-[#D6B45C]"
             >
               <Download className="h-3.5 w-3.5 text-[#D6B45C]" />
               <span>Sample JSON (500 rows)</span>
-            </a>
+            </button>
             <button
               type="button"
               onClick={onRunSample}
